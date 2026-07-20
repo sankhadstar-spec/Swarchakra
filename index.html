@@ -987,7 +987,14 @@
   });
 
   /* ================= AUDIO: TONE.JS SAMPLER LOADING ================= */
-  function loadInstrument(name, cb){
+  function withTimeout(promise, ms, label){
+    return new Promise(function(resolve, reject){
+      var timer = setTimeout(function(){ reject(new Error(label + ' timed out after ' + (ms/1000) + 's — check the DevTools Network tab for a failed/red request')); }, ms);
+      promise.then(function(v){ clearTimeout(timer); resolve(v); }, function(e){ clearTimeout(timer); reject(e); });
+    });
+  }
+
+  function loadInstrument(name, cb, onerr){
     if(loadedInstruments[name]){
       currentSampler = loadedInstruments[name];
       if(cb) cb();
@@ -996,36 +1003,62 @@
     loadMsg.textContent = 'loading real ' + INSTRUMENT_LABELS[name].toLowerCase() + ' samples…';
     playBtn.disabled = true;
 
-    var inst = SampleLibrary.load({
-      instruments: name,
-      baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
-    });
-    inst.connect(getChannelGain('lead'));
-    loadedInstruments[name] = inst;
+    try{
+      var inst = SampleLibrary.load({
+        instruments: name,
+        baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
+      });
+      inst.connect(getChannelGain('lead'));
+      loadedInstruments[name] = inst;
 
-    Tone.loaded().then(function(){
-      currentSampler = loadedInstruments[name];
-      loadMsg.textContent = '';
+      withTimeout(Tone.loaded(), 15000, INSTRUMENT_LABELS[name] + ' samples').then(function(){
+        currentSampler = loadedInstruments[name];
+        loadMsg.textContent = '';
+        playBtn.disabled = false;
+        if(cb) cb();
+      }).catch(function(err){
+        console.error('[Swarchakra] instrument load failed:', err);
+        loadMsg.textContent = '⚠ ' + INSTRUMENT_LABELS[name] + ' samples failed to load. Open DevTools Console for details.';
+        playBtn.disabled = false;
+        delete loadedInstruments[name];
+        if(onerr) onerr(err);
+      });
+    } catch(err){
+      console.error('[Swarchakra] SampleLibrary threw:', err);
+      loadMsg.textContent = '⚠ Sample library failed to initialize — see Console. (' + err.message + ')';
       playBtn.disabled = false;
-      if(cb) cb();
-    });
+      if(onerr) onerr(err);
+    }
   }
 
   var bassSampler = null, bassLoading = false;
-  function loadBassInstrument(cb){
+  function loadBassInstrument(cb, onerr){
     if(bassSampler){ if(cb) cb(); return; }
-    if(bassLoading){ setTimeout(function(){loadBassInstrument(cb);}, 150); return; }
+    if(bassLoading){ setTimeout(function(){loadBassInstrument(cb, onerr);}, 150); return; }
     bassLoading = true;
-    var inst = SampleLibrary.load({
-      instruments: 'bass-electric',
-      baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
-    });
-    inst.connect(getChannelGain('bass'));
-    Tone.loaded().then(function(){
-      bassSampler = inst;
+    try{
+      var inst = SampleLibrary.load({
+        instruments: 'bass-electric',
+        baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
+      });
+      inst.connect(getChannelGain('bass'));
+      withTimeout(Tone.loaded(), 15000, 'Bass samples').then(function(){
+        bassSampler = inst;
+        bassLoading = false;
+        if(cb) cb();
+      }).catch(function(err){
+        console.error('[Swarchakra] bass load failed:', err);
+        bassLoading = false;
+        loadMsg.textContent = '⚠ Bass samples failed to load — continuing without bass. See Console.';
+        if(cb) cb(); // don't block the rest of the app over the bass channel
+        if(onerr) onerr(err);
+      });
+    } catch(err){
       bassLoading = false;
+      console.error('[Swarchakra] bass SampleLibrary threw:', err);
       if(cb) cb();
-    });
+      if(onerr) onerr(err);
+    }
   }
 
   var masterGain, analyser;
@@ -1102,12 +1135,24 @@
       {url:'https://surikov.github.io/webaudiofontdata/sound/12846_6_JCLive_sf2_file.js', varName:'_drum_46_6_JCLive_sf2_file'}
     ];
     var remaining = files.length;
+    var failed = false;
+    var watchdog = setTimeout(function(){
+      if(!waf.ready){
+        console.error('[Swarchakra] drum kit load timed out');
+        loadMsg.textContent = '⚠ Drum kit failed to load (timed out). Check DevTools Network tab. Turning drums off.';
+        waf.loading = false;
+        state.drumsOn = false;
+        drumSwitch.classList.remove('on');
+      }
+    }, 15000);
+
     files.forEach(function(f){
       var s = document.createElement('script');
       s.src = f.url;
       s.onload = function(){
         remaining--;
-        if(remaining===0){
+        if(remaining===0 && !failed){
+          clearTimeout(watchdog);
           waf.kick = window[files[0].varName];
           waf.snare = window[files[1].varName];
           waf.hihatC = window[files[2].varName];
@@ -1121,6 +1166,15 @@
             if(loadMsg.textContent.indexOf('drum') !== -1) loadMsg.textContent = '';
           }, 400);
         }
+      };
+      s.onerror = function(){
+        failed = true;
+        clearTimeout(watchdog);
+        console.error('[Swarchakra] drum sample script failed to load:', f.url);
+        loadMsg.textContent = '⚠ Drum kit failed to load (' + f.url.split('/').pop() + '). Turning drums off.';
+        waf.loading = false;
+        state.drumsOn = false;
+        drumSwitch.classList.remove('on');
       };
       document.head.appendChild(s);
     });
@@ -1254,7 +1308,14 @@
           startTransport();
           startAmbience();
         });
+        }, function(err){
+          // lead instrument failed — bail out cleanly instead of hanging
+          playBtn.disabled = false;
         });
+      }).catch(function(err){
+        console.error('[Swarchakra] Tone.start() failed:', err);
+        loadMsg.textContent = '⚠ Audio engine failed to start — see Console. (' + err.message + ')';
+        playBtn.disabled = false;
       });
     } else {
       state.playing = false;
