@@ -313,6 +313,15 @@
   details.info .info-body p{margin:0 0 10px;}
   details.info .info-body a{color:var(--gold);text-decoration:none;border-bottom:1px dotted var(--gold);}
 
+  .btn.record-btn{border-color:#c94f4f;color:#ffb3b3;background:linear-gradient(180deg, rgba(201,79,79,0.14), rgba(201,79,79,0.04));}
+  .btn.record-btn:hover{background:rgba(201,79,79,0.2);box-shadow:0 0 22px rgba(201,79,79,0.35);}
+  .btn.record-btn.recording{
+    border-color:#e85c5c;color:#fff;
+    background:rgba(232,92,92,0.25);
+    animation:recPulse 1.4s infinite;
+  }
+  @keyframes recPulse{0%,100%{box-shadow:0 0 10px rgba(232,92,92,0.4);}50%{box-shadow:0 0 26px rgba(232,92,92,0.8);}}
+
   footer{
     text-align:center;margin-top:36px;
     font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--text-faint);
@@ -400,6 +409,10 @@
               <option value="ambient">Ambient</option>
               <option value="cinematic">Cinematic</option>
               <option value="lofi">LoFi</option>
+              <option value="reggae">Reggae</option>
+              <option value="rnb">R&amp;B</option>
+              <option value="bossa">Bossa Nova</option>
+              <option value="trapsoul">Trap Soul</option>
             </optgroup>
             <optgroup label="Indian">
               <option value="bwmodern">Bollywood — Modern</option>
@@ -431,6 +444,7 @@
           <div class="pill active" data-style="sustain">Sustained</div>
           <div class="pill" data-style="pulse">Pulse</div>
           <div class="pill" data-style="arp">Arpeggio</div>
+          <div class="pill" data-style="strum">Strum</div>
         </div>
       </div>
 
@@ -532,6 +546,21 @@
         </div>
       </div>
 
+      <div class="panel" id="recordPanel">
+        <h2>Record Your Jam</h2>
+        <p style="font-size:12.5px;color:var(--text-dim);line-height:1.6;margin:0 0 16px;">
+          Sing or play along on your instrument while the band plays — this captures your microphone mixed with the full backing track as one take.
+        </p>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <button class="btn record-btn" id="recordBtn" style="flex:none;padding:12px 22px;">🎤 Record my jam</button>
+          <div class="loadmsg" id="recordStatus" style="margin:0;min-height:auto;">&nbsp;</div>
+        </div>
+        <div id="recordResult" style="display:none;margin-top:16px;">
+          <audio id="recordPlayback" controls style="width:100%;height:36px;"></audio>
+          <a id="recordDownload" href="#" download style="display:inline-block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--gold-bright);text-decoration:none;border:1px solid var(--gold);border-radius:7px;padding:8px 14px;">⬇ Download take (.webm)</a>
+        </div>
+      </div>
+
       <div class="panel" style="padding:0;">
         <details class="info">
           <summary>About the sound engine</summary>
@@ -540,6 +569,8 @@
             <p>The drum kit, when enabled, uses real recorded percussion hits from the <a href="https://github.com/surikov/webaudiofont" target="_blank">WebAudioFont</a> project (JCLive soundfont) — sampled from an actual acoustic kit, scheduled live.</p>
             <p>Nothing here is a pre-baked loop: the chord wheel, tempo and every note are generated and played on the fly, so it stays musically flexible instead of being locked to one fixed recording.</p>
             <p><b>Studio ambience</b> is the one exception — it's a real field recording (rain, cafe, fireside, bells, crowd) looping quietly underneath, sourced from <a href="https://commons.wikimedia.org/wiki/Category:Ambient_sounds" target="_blank">Wikimedia Commons</a>. These are freely licensed (public domain or CC-BY) field recordings, not generated. Full attribution and license details for each clip are on its Commons file page — check those before using this publicly, since some require crediting the recordist.</p>
+            <p><b>Recording your jam</b> captures your microphone directly mixed with the live band output through the Web Audio graph — not screen/tab recording — so the take stays clean even with headphones in. Your mic never feeds back to the speakers, only into the recording.</p>
+            <p>Every progression now runs a full 8-bar phrase with a real turnaround, and Strum style plays an actual down/up strum pattern rather than a flat chord stab.</p>
           </div>
         </details>
       </div>
@@ -582,28 +613,32 @@
 
   // offsets are semitones from the tonic; qualities pair 1:1 with offsets
   var PROGRESSIONS = {
-    pop:        {offsets:[0,7,9,5],   qual:['maj','maj','min','maj'],           roman:['I','V','vi','IV'],            drum:'backbeat'},
-    doowop:     {offsets:[0,9,5,7],   qual:['maj','min','maj','maj'],           roman:['I','vi','IV','V'],            drum:'backbeat'},
-    jazz:       {offsets:[2,7,0,0],   qual:['min7','dom7','maj7','maj7'],       roman:['ii7','V7','Imaj7','Imaj7'],   drum:'swing'},
-    blues:      {offsets:[0,5,0,7],   qual:['dom7','dom7','dom7','dom7'],       roman:['I7','IV7','I7','V7'],         drum:'swing'},
-    neosoul:    {offsets:[5,4,9,2],   qual:['maj7','min7','min7','min7'],       roman:['IVmaj7','iii7','vi7','ii7'],  drum:'funk'},
-    gospel:     {offsets:[0,9,2,7],   qual:['maj','min','min','maj'],           roman:['I','vi','ii','V'],            drum:'backbeat'},
-    rock:       {offsets:[0,5,7,5],   qual:['maj','maj','maj','maj'],           roman:['I','IV','V','IV'],            drum:'backbeat'},
-    country:    {offsets:[0,5,0,7],   qual:['maj','maj','maj','maj'],           roman:['I','IV','I','V'],             drum:'backbeat'},
-    funk:       {offsets:[0,5,10,0],  qual:['min7','min7','dom7','min7'],       roman:['i7','iv7','bVII7','i7'],      drum:'funk'},
-    metal:      {offsets:[0,8,10,0],  qual:['min','maj','maj','min'],           roman:['i','VI','VII','i'],           drum:'backbeat'},
-    latin:      {offsets:[0,10,8,7],  qual:['min','maj','maj','dom7'],          roman:['i','bVII','VI','V7'],         drum:'swing'},
-    ambient:    {offsets:[0,8,10,0],  qual:['min','maj','maj','min'],           roman:['i','VI','VII','i'],           drum:'none'},
-    cinematic:  {offsets:[0,8,3,10],  qual:['min','maj','maj','maj'],           roman:['i','VI','III','VII'],         drum:'none'},
-    lofi:       {offsets:[2,7,0,9],   qual:['min7','dom7','maj7','min7'],       roman:['ii7','V7','Imaj7','vi7'],     drum:'funk'},
-    bwmodern:   {offsets:[9,5,0,7],   qual:['min','maj','maj','maj'],           roman:['vi','IV','I','V'],            drum:'fourfloor'},
-    bwretro:    {offsets:[0,8,3,10],  qual:['min','maj','maj','maj'],           roman:['i','VI','III','VII'],         drum:'backbeat'},
-    sufi:       {offsets:[0,5,7,0],   qual:['min','min','dom7','min'],          roman:['i','iv','V7','i'],            drum:'backbeat'},
-    ghazal:     {offsets:[0,8,5,7],   qual:['min','maj','min','dom7'],          roman:['i','VI','iv','V7'],           drum:'none'},
-    rabindra:   {offsets:[0,5,0,7],   qual:['maj','maj','maj','maj'],           roman:['I','IV','I','V'],             drum:'none'},
-    baul:       {offsets:[0,0,5,0],   qual:['maj','maj','maj','maj'],           roman:['I','I','IV','I'],             drum:'none'},
-    devotional: {offsets:[0,5,7,0],   qual:['maj','maj','maj','maj'],           roman:['I','IV','V','I'],             drum:'none'},
-    dronecls:   {offsets:[0,0,0,0],   qual:['maj','maj','maj','maj'],           roman:['I','I','I','I'],              drum:'none'}
+    pop:        {offsets:[0,7,9,5, 5,0,7,0],   qual:['maj','maj','min','maj','maj','maj','maj','maj'],                     roman:['I','V','vi','IV','IV','I','V','I'],                 drum:'backbeat'},
+    doowop:     {offsets:[0,9,5,7, 0,9,2,7],   qual:['maj','min','maj','maj','maj','min','min','maj'],                     roman:['I','vi','IV','V','I','vi','ii','V'],                drum:'backbeat'},
+    jazz:       {offsets:[2,7,0,0, 4,9,2,7],   qual:['min7','dom7','maj7','maj7','min7','dom7','min7','dom7'],             roman:['ii7','V7','Imaj7','Imaj7','iii7','VI7','ii7','V7'], drum:'swing'},
+    blues:      {offsets:[0,5,0,7, 5,0,7,0],   qual:['dom7','dom7','dom7','dom7','dom7','dom7','dom7','dom7'],             roman:['I7','IV7','I7','V7','IV7','I7','V7','I7'],          drum:'swing'},
+    neosoul:    {offsets:[5,4,9,2, 0,9,2,7],   qual:['maj7','min7','min7','min7','maj7','min7','min7','dom7'],             roman:['IVmaj7','iii7','vi7','ii7','Imaj7','vi7','ii7','V7'], drum:'funk'},
+    gospel:     {offsets:[0,9,2,7, 5,7,0,0],   qual:['maj','min','min','maj','maj','maj','maj','maj'],                     roman:['I','vi','ii','V','IV','V','I','I'],                 drum:'backbeat'},
+    rock:       {offsets:[0,5,7,5, 0,7,5,0],   qual:['maj','maj','maj','maj','maj','maj','maj','maj'],                     roman:['I','IV','V','IV','I','V','IV','I'],                 drum:'backbeat'},
+    country:    {offsets:[0,5,0,7, 9,5,0,7],   qual:['maj','maj','maj','maj','min','maj','maj','maj'],                     roman:['I','IV','I','V','vi','IV','I','V'],                 drum:'backbeat'},
+    funk:       {offsets:[0,5,10,0, 5,10,0,0], qual:['min7','min7','dom7','min7','min7','dom7','min7','min7'],             roman:['i7','iv7','bVII7','i7','iv7','bVII7','i7','i7'],    drum:'funk'},
+    metal:      {offsets:[0,8,10,0, 5,10,0,0], qual:['min','maj','maj','min','min','maj','min','min'],                     roman:['i','VI','VII','i','iv','VII','i','i'],              drum:'backbeat'},
+    latin:      {offsets:[0,10,8,7, 0,10,7,0], qual:['min','maj','maj','dom7','min','maj','dom7','min'],                   roman:['i','bVII','VI','V7','i','bVII','V7','i'],           drum:'swing'},
+    ambient:    {offsets:[0,8,10,0, 5,0,10,0], qual:['min','maj','maj','min','min','min','maj','min'],                     roman:['i','VI','VII','i','iv','i','VII','i'],              drum:'none'},
+    cinematic:  {offsets:[0,8,3,10, 5,7,0,0],  qual:['min','maj','maj','maj','min','dom7','min','min'],                    roman:['i','VI','III','VII','iv','V7','i','i'],             drum:'none'},
+    lofi:       {offsets:[2,7,0,9, 2,7,0,0],   qual:['min7','dom7','maj7','min7','min7','dom7','maj7','maj7'],             roman:['ii7','V7','Imaj7','vi7','ii7','V7','Imaj7','Imaj7'],drum:'funk'},
+    bwmodern:   {offsets:[9,5,0,7, 2,5,0,7],   qual:['min','maj','maj','maj','min','maj','maj','maj'],                     roman:['vi','IV','I','V','ii','IV','I','V'],                drum:'fourfloor'},
+    bwretro:    {offsets:[0,8,3,10, 5,7,0,0],  qual:['min','maj','maj','maj','min','dom7','min','min'],                    roman:['i','VI','III','VII','iv','V7','i','i'],             drum:'backbeat'},
+    sufi:       {offsets:[0,5,7,0, 8,5,7,0],   qual:['min','min','dom7','min','maj','min','dom7','min'],                   roman:['i','iv','V7','i','VI','iv','V7','i'],               drum:'backbeat'},
+    ghazal:     {offsets:[0,8,5,7, 0,8,5,0],   qual:['min','maj','min','dom7','min','maj','min','min'],                    roman:['i','VI','iv','V7','i','VI','iv','i'],               drum:'none'},
+    rabindra:   {offsets:[0,5,0,7, 9,5,0,0],   qual:['maj','maj','maj','maj','min','maj','maj','maj'],                     roman:['I','IV','I','V','vi','IV','I','I'],                 drum:'none'},
+    baul:       {offsets:[0,0,5,0, 7,0,5,0],   qual:['maj','maj','maj','maj','maj','maj','maj','maj'],                     roman:['I','I','IV','I','V','I','IV','I'],                  drum:'none'},
+    devotional: {offsets:[0,5,7,0, 0,5,7,0],   qual:['maj','maj','maj','maj','maj','maj','maj','maj'],                     roman:['I','IV','V','I','I','IV','V','I'],                  drum:'none'},
+    dronecls:   {offsets:[0,0,0,0, 0,0,0,0],   qual:['maj','maj','maj','maj','maj','maj','maj','maj'],                     roman:['I','I','I','I','I','I','I','I'],                    drum:'none'},
+    reggae:     {offsets:[0,5,7,5, 9,5,7,0],   qual:['maj','maj','maj','maj','min','maj','maj','maj'],                     roman:['I','IV','V','IV','vi','IV','V','I'],                drum:'reggae'},
+    rnb:        {offsets:[9,2,5,7, 0,9,2,7],   qual:['min7','min7','maj7','dom7','maj7','min7','min7','dom7'],             roman:['vi7','ii7','IVmaj7','V7','Imaj7','vi7','ii7','V7'], drum:'funk'},
+    bossa:      {offsets:[0,2,7,0, 5,7,0,0],   qual:['maj7','min7','dom7','maj7','maj7','dom7','maj7','maj7'],             roman:['Imaj7','ii7','V7','Imaj7','IVmaj7','V7','Imaj7','Imaj7'], drum:'swing'},
+    trapsoul:   {offsets:[9,5,0,7, 2,7,0,0],   qual:['min7','min7','maj7','dom7','min7','dom7','maj7','maj7'],             roman:['vi7','iv7','Imaj7','V7','ii7','V7','Imaj7','Imaj7'],drum:'funk'}
   };
 
   var DEGREE_OPTIONS = [
@@ -749,6 +784,11 @@
       kick:  [1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0],
       snare: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
       hihat: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    },
+    reggae: {
+      kick:  [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+      snare: [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+      hihat: [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]
     },
     none: { kick:new Array(16).fill(0), snare:new Array(16).fill(0), hihat:new Array(16).fill(0) }
   };
@@ -1061,13 +1101,15 @@
     }
   }
 
-  var masterGain, analyser;
+  var masterGain, analyser, masterReverb;
   var channelGains = {};   // lead / bass -> Tone.Gain
   var channelState = { lead:{vol:0.85,muted:false}, bass:{vol:0.70,muted:false}, drums:{vol:0.75,muted:false} };
 
   function getMeterChain(){
     if(!masterGain){
-      masterGain = new Tone.Gain(1).toDestination();
+      masterReverb = new Tone.Reverb({ decay: 1.8, wet: 0.15, preDelay: 0.02 }).toDestination();
+      masterReverb.generate(); // kick off impulse generation early so it's ready by first playback
+      masterGain = new Tone.Gain(1).connect(masterReverb);
       analyser = new Tone.Analyser('level');
       masterGain.connect(analyser);
       meterAnalyser = analyser;
@@ -1228,17 +1270,31 @@
       state.barCount++;
     }, '1m');
 
+    var STRUM_HITS = [1,0,1,1,0,1,1,1];
+    var STRUM_DIR  = ['D','', 'D','U','', 'U','D','U'];
+
     quarterLoop = new Tone.Loop(function(time){
       if(!currentSampler || currentChordMidi.length===0) return;
       var notes = currentChordMidi.map(midiToNote);
+      var step = quarterStep % 8;
       if(state.style === 'pulse'){
-        currentSampler.triggerAttackRelease(notes, '4n', time, 0.8);
+        if(step % 2 === 0) currentSampler.triggerAttackRelease(notes, '4n', time, 0.8);
       } else if(state.style === 'arp'){
-        var n = notes[quarterStep % notes.length];
-        currentSampler.triggerAttackRelease(n, '4n', time, 0.9);
+        if(step % 2 === 0){
+          var n = notes[(step/2) % notes.length];
+          currentSampler.triggerAttackRelease(n, '4n', time, 0.9);
+        }
+      } else if(state.style === 'strum'){
+        if(STRUM_HITS[step]){
+          var dir = STRUM_DIR[step];
+          var ordered = dir === 'U' ? notes.slice().reverse() : notes;
+          ordered.forEach(function(nn, i){
+            currentSampler.triggerAttackRelease(nn, '8n', time + i*0.006, dir==='U' ? 0.6 : 0.85);
+          });
+        }
       }
-      quarterStep = (quarterStep+1) % 4;
-    }, '4n');
+      quarterStep = (quarterStep+1) % 8;
+    }, '8n');
 
     drumLoop = new Tone.Loop(function(time){
       if(state.drumsOn && waf.ready){
@@ -1289,6 +1345,93 @@
     }
     meterRAF = requestAnimationFrame(animateMeter);
   }
+
+  /* ================= RECORD YOUR JAM (mic + full band mix) ================= */
+  var recordBtn = document.getElementById('recordBtn');
+  var recordStatus = document.getElementById('recordStatus');
+  var recordResult = document.getElementById('recordResult');
+  var recordPlayback = document.getElementById('recordPlayback');
+  var recordDownload = document.getElementById('recordDownload');
+
+  var recordDest = null, micStream = null, micSource = null, mediaRecorder = null;
+  var recordedChunks = [], recordStartTime = 0, recordTimerInterval = null;
+
+  function ensureRecordDestination(){
+    getMeterChain(); // guarantees masterReverb / masterGain exist
+    if(!recordDest){
+      recordDest = Tone.getContext().rawContext.createMediaStreamDestination();
+      masterReverb.connect(recordDest); // full band mix feeds the recording bus too
+    }
+    return recordDest;
+  }
+
+  function updateRecordTimer(){
+    var secs = Math.floor((Date.now()-recordStartTime)/1000);
+    var m = Math.floor(secs/60), s = secs%60;
+    recordStatus.textContent = '● Recording… ' + m + ':' + (s<10?'0':'') + s;
+  }
+
+  async function startRecording(){
+    recordStatus.textContent = 'requesting microphone…';
+    try{
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true } });
+    } catch(err){
+      console.error('[Swarchakra] mic access failed:', err);
+      recordStatus.textContent = '⚠ Microphone permission denied or unavailable.';
+      return;
+    }
+
+    var dest = ensureRecordDestination();
+    micSource = Tone.getContext().rawContext.createMediaStreamSource(micStream);
+    micSource.connect(dest); // mic feeds the recording only — not the speakers, to avoid feedback
+
+    recordedChunks = [];
+    var mimeType = (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))
+      ? 'audio/webm;codecs=opus' : '';
+    try{
+      mediaRecorder = mimeType ? new MediaRecorder(dest.stream, {mimeType:mimeType}) : new MediaRecorder(dest.stream);
+    } catch(err){
+      console.error('[Swarchakra] MediaRecorder init failed:', err);
+      recordStatus.textContent = '⚠ Recording isn\'t supported in this browser.';
+      return;
+    }
+
+    mediaRecorder.ondataavailable = function(e){ if(e.data && e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = function(){
+      var blob = new Blob(recordedChunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+      var url = URL.createObjectURL(blob);
+      recordPlayback.src = url;
+      recordResult.style.display = 'block';
+      recordDownload.href = url;
+      recordDownload.download = 'swarchakra-jam-' + Date.now() + '.webm';
+      if(micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
+      if(micSource){ try{ micSource.disconnect(); }catch(e){} }
+    };
+
+    mediaRecorder.start();
+    recordStartTime = Date.now();
+    recordBtn.textContent = '⏹ Stop Recording';
+    recordBtn.classList.add('recording');
+    recordTimerInterval = setInterval(updateRecordTimer, 250);
+    updateRecordTimer();
+  }
+
+  function stopRecording(){
+    if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    clearInterval(recordTimerInterval);
+    recordBtn.textContent = '🎤 Record my jam';
+    recordBtn.classList.remove('recording');
+    recordStatus.textContent = 'Take ready below ↓';
+  }
+
+  recordBtn.addEventListener('click', function(){
+    if(!mediaRecorder || mediaRecorder.state === 'inactive'){
+      if(!state.playing){ playBtn.click(); } // start the band automatically so there's something to jam with
+      startRecording();
+    } else {
+      stopRecording();
+    }
+  });
 
   /* ================= PLAY BUTTON ================= */
   playBtn.addEventListener('click', function(){
