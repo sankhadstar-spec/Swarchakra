@@ -313,6 +313,83 @@
   details.info .info-body p{margin:0 0 10px;}
   details.info .info-body a{color:var(--gold);text-decoration:none;border-bottom:1px dotted var(--gold);}
 
+  /* Instrument multi-select grid */
+  .instrument-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;
+    max-height:280px;overflow-y:auto;padding-right:4px;
+  }
+  .instrument-chip{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 10px;border-radius:8px;border:1px solid var(--border);
+    font-size:12px;color:var(--text-dim);cursor:pointer;user-select:none;
+    transition:.15s;background:var(--bg);
+  }
+  .instrument-chip:hover{border-color:var(--gold);color:var(--text);}
+  .instrument-chip.on{
+    background:rgba(211,162,77,0.12);border-color:var(--gold);color:var(--gold-bright);
+  }
+  .instrument-chip .chip-check{
+    width:13px;height:13px;border-radius:4px;border:1px solid var(--text-faint);
+    flex-shrink:0;position:relative;
+  }
+  .instrument-chip.on .chip-check{background:var(--gold);border-color:var(--gold);}
+  .instrument-chip.on .chip-check::after{
+    content:"";position:absolute;left:3.5px;top:1px;width:3px;height:6px;
+    border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(40deg);
+  }
+  .instrument-group-label{
+    grid-column:1 / -1;font-family:'IBM Plex Mono',monospace;font-size:9.5px;
+    letter-spacing:.15em;text-transform:uppercase;color:var(--text-faint);
+    margin:8px 0 2px;
+  }
+  .instrument-group-label:first-child{margin-top:0;}
+
+  /* Major / Minor / Custom mode tabs */
+  .mode-tabs{display:flex;gap:6px;margin-bottom:10px;}
+  .mode-tab{
+    padding:7px 14px;border-radius:99px;border:1px solid var(--border);
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;
+    color:var(--text-dim);cursor:pointer;transition:.15s;
+  }
+  .mode-tab:hover{border-color:var(--gold);color:var(--text);}
+  .mode-tab.active{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600;}
+
+  .progression-grid{
+    display:flex;flex-direction:column;gap:5px;
+    max-height:280px;overflow-y:auto;padding-right:4px;
+  }
+  .prog-chip{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:9px 12px;border-radius:8px;border:1px solid var(--border);
+    background:var(--bg);cursor:pointer;transition:.15s;
+  }
+  .prog-chip:hover{border-color:var(--gold);}
+  .prog-chip.active{background:rgba(211,162,77,0.14);border-color:var(--gold);}
+  .prog-chip .prog-name{font-size:12.5px;color:var(--text);}
+  .prog-chip.active .prog-name{color:var(--gold-bright);font-weight:500;}
+  .prog-chip .prog-roman{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;
+  }
+
+  /* Songs list */
+  .songs-list{display:flex;flex-direction:column;gap:8px;}
+  .song-card{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:11px 14px;border-radius:9px;border:1px solid var(--border);background:var(--bg);
+  }
+  .song-card-name{font-size:13px;color:var(--text);font-weight:500;}
+  .song-card-meta{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-faint);margin-top:2px;}
+  .song-card-actions{display:flex;gap:6px;flex-shrink:0;}
+  .song-card-actions button{
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    padding:6px 10px;border-radius:6px;border:1px solid var(--border);
+    background:transparent;color:var(--text-dim);cursor:pointer;transition:.15s;
+  }
+  .song-card-actions button:hover{border-color:var(--gold);color:var(--text);}
+  .song-card-actions button.danger:hover{border-color:#c94f4f;color:#ff9d9d;}
+  .songs-empty{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--text-faint);padding:8px 2px;}
+
   .btn.record-btn{border-color:#c94f4f;color:#ffb3b3;background:linear-gradient(180deg, rgba(201,79,79,0.14), rgba(201,79,79,0.04));}
   .btn.record-btn:hover{background:rgba(201,79,79,0.2);box-shadow:0 0 22px rgba(201,79,79,0.35);}
   .btn.record-btn.recording{
@@ -339,7 +416,7 @@
   <header class="hero">
     <div class="eyebrow">Real Samples · Zero Synths · Real-Time Engine</div>
     <h1 class="wordmark">Swarchakra</h1>
-    <p class="tagline">A wheel of notes. <b>Real recorded instruments</b> — piano, harmonium, guitar, strings, winds — playing live chord progressions across any key, tempo and genre. No MIDI-sounding synths.</p>
+    <p class="tagline">A wheel of notes. Build a full band from <b>real recorded instruments</b>, play any progression live in any key, sing over it, and save your ideas to build on later. Nothing here is generated from a prompt — every note is played.</p>
   </header>
 
   <div id="fileProtocolWarning" style="display:none;background:rgba(232,118,60,0.14);border:1px solid var(--ember);border-radius:10px;padding:14px 18px;margin-bottom:22px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#ffd7bb;line-height:1.7;">
@@ -353,89 +430,29 @@
       <h2>Studio</h2>
 
       <div class="field">
-        <label for="selInstrument">Instrument (real recording)</label>
-        <select id="selInstrument">
-          <optgroup label="Keys">
-            <option value="piano" selected>Grand Piano</option>
-            <option value="harmonium">Harmonium</option>
-            <option value="organ">Organ</option>
-          </optgroup>
-          <optgroup label="Strings">
-            <option value="guitar-acoustic">Acoustic Guitar</option>
-            <option value="guitar-nylon">Nylon Guitar</option>
-            <option value="guitar-electric">Electric Guitar</option>
-            <option value="harp">Harp</option>
-            <option value="violin">Violin</option>
-            <option value="cello">Cello</option>
-            <option value="contrabass">Contrabass</option>
-          </optgroup>
-          <optgroup label="Winds & Brass">
-            <option value="flute">Flute</option>
-            <option value="clarinet">Clarinet</option>
-            <option value="saxophone">Saxophone</option>
-            <option value="bassoon">Bassoon</option>
-            <option value="trumpet">Trumpet</option>
-            <option value="trombone">Trombone</option>
-            <option value="french-horn">French Horn</option>
-            <option value="tuba">Tuba</option>
-          </optgroup>
-          <optgroup label="Other">
-            <option value="xylophone">Xylophone</option>
-            <option value="bass-electric">Electric Bass</option>
-          </optgroup>
-        </select>
+        <label>Your band (pick as many real instruments as you want)</label>
+        <div id="instrumentGrid" class="instrument-grid"></div>
       </div>
 
-      <div class="row2">
-        <div class="field">
-          <label for="selKey">Key</label>
-          <select id="selKey"></select>
-        </div>
-        <div class="field">
-          <label for="selGenre">Genre</label>
-          <select id="selGenre">
-            <optgroup label="Western">
-              <option value="pop" selected>Pop (I V vi IV)</option>
-              <option value="doowop">Doo-Wop (I vi IV V)</option>
-              <option value="jazz">Jazz (ii7 V7 Imaj7)</option>
-              <option value="blues">Blues</option>
-              <option value="neosoul">Neo Soul</option>
-              <option value="gospel">Gospel</option>
-              <option value="rock">Rock</option>
-              <option value="country">Country</option>
-              <option value="funk">Funk</option>
-              <option value="metal">Metal (minor)</option>
-              <option value="latin">Latin / Flamenco</option>
-              <option value="ambient">Ambient</option>
-              <option value="cinematic">Cinematic</option>
-              <option value="lofi">LoFi</option>
-              <option value="reggae">Reggae</option>
-              <option value="rnb">R&amp;B</option>
-              <option value="bossa">Bossa Nova</option>
-              <option value="trapsoul">Trap Soul</option>
-            </optgroup>
-            <optgroup label="Indian">
-              <option value="bwmodern">Bollywood — Modern</option>
-              <option value="bwretro">Bollywood — Retro / Minor</option>
-              <option value="sufi">Sufi / Qawwali</option>
-              <option value="ghazal">Ghazal</option>
-              <option value="rabindra">Rabindra Sangeet / Bengali Modern</option>
-              <option value="baul">Baul / Folk</option>
-              <option value="devotional">Devotional / Bhajan</option>
-              <option value="dronecls">Classical Drone (tanpura-style)</option>
-            </optgroup>
-            <optgroup label="Build your own">
-              <option value="custom">Custom progression</option>
-            </optgroup>
-          </select>
-        </div>
+      <div class="field">
+        <label for="selKey">Key</label>
+        <select id="selKey"></select>
       </div>
 
-      <div id="customSlots" class="custom-slots">
-        <select class="custSel" data-slot="0"></select>
-        <select class="custSel" data-slot="1"></select>
-        <select class="custSel" data-slot="2"></select>
-        <select class="custSel" data-slot="3"></select>
+      <div class="field">
+        <label>Chord progression <span style="color:var(--text-faint);text-transform:none;">— every variation, sorted by mode</span></label>
+        <div class="mode-tabs">
+          <div class="mode-tab active" data-mode="major">Major</div>
+          <div class="mode-tab" data-mode="minor">Minor</div>
+          <div class="mode-tab" data-mode="custom">Custom</div>
+        </div>
+        <div id="progressionLibrary" class="progression-grid"></div>
+        <div id="customSlots" class="custom-slots">
+          <select class="custSel" data-slot="0"></select>
+          <select class="custSel" data-slot="1"></select>
+          <select class="custSel" data-slot="2"></select>
+          <select class="custSel" data-slot="3"></select>
+        </div>
       </div>
 
       <div class="field" style="margin-top:18px;">
@@ -510,17 +527,7 @@
       <div class="panel">
         <h2>Mixer</h2>
         <div class="mixer-rack">
-          <div class="mixer-row" data-channel="lead">
-            <div class="mixer-label">
-              <span class="mixer-dot"></span>
-              <div>
-                <div class="mixer-name">Lead / Chords</div>
-                <div class="mixer-sub" id="mixerLeadSub">Grand Piano — real sample</div>
-              </div>
-            </div>
-            <input type="range" class="mixer-slider" min="0" max="100" value="85" data-channel="lead">
-            <button class="mixer-mute" data-channel="lead">Mute</button>
-          </div>
+          <div id="mixerInstrumentRows"></div>
           <div class="mixer-row" data-channel="bass">
             <div class="mixer-label">
               <span class="mixer-dot"></span>
@@ -546,6 +553,18 @@
         </div>
       </div>
 
+      <div class="panel" id="songsPanel">
+        <h2>My Songs</h2>
+        <p style="font-size:12.5px;color:var(--text-dim);line-height:1.6;margin:0 0 14px;">
+          Save your band, key, progression and settings — come back later and keep building on it.
+        </p>
+        <div style="display:flex;gap:10px;margin-bottom:14px;">
+          <input type="text" id="songNameInput" placeholder="Name this idea…" style="flex:1;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;">
+          <button class="btn" id="saveSongBtn" style="flex:none;padding:10px 20px;">💾 Save</button>
+        </div>
+        <div id="songsList" class="songs-list"></div>
+      </div>
+
       <div class="panel" id="recordPanel">
         <h2>Record Your Jam</h2>
         <p style="font-size:12.5px;color:var(--text-dim);line-height:1.6;margin:0 0 16px;">
@@ -557,7 +576,11 @@
         </div>
         <div id="recordResult" style="display:none;margin-top:16px;">
           <audio id="recordPlayback" controls style="width:100%;height:36px;"></audio>
-          <a id="recordDownload" href="#" download style="display:inline-block;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--gold-bright);text-decoration:none;border:1px solid var(--gold);border-radius:7px;padding:8px 14px;">⬇ Download take (.webm)</a>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+            <a id="recordDownload" href="#" download style="display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--gold-bright);text-decoration:none;border:1px solid var(--gold);border-radius:7px;padding:8px 14px;">⬇ Download (.webm)</a>
+            <a id="recordDownloadMp3" href="#" download style="display:none;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--gold-bright);text-decoration:none;border:1px solid var(--gold);border-radius:7px;padding:8px 14px;">⬇ Download (.mp3)</a>
+            <span id="mp3ConvertStatus" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-faint);align-self:center;">converting to mp3…</span>
+          </div>
         </div>
       </div>
 
@@ -571,6 +594,8 @@
             <p><b>Studio ambience</b> is the one exception — it's a real field recording (rain, cafe, fireside, bells, crowd) looping quietly underneath, sourced from <a href="https://commons.wikimedia.org/wiki/Category:Ambient_sounds" target="_blank">Wikimedia Commons</a>. These are freely licensed (public domain or CC-BY) field recordings, not generated. Full attribution and license details for each clip are on its Commons file page — check those before using this publicly, since some require crediting the recordist.</p>
             <p><b>Recording your jam</b> captures your microphone directly mixed with the live band output through the Web Audio graph — not screen/tab recording — so the take stays clean even with headphones in. Your mic never feeds back to the speakers, only into the recording.</p>
             <p>Every progression now runs a full 8-bar phrase with a real turnaround, and Strum style plays an actual down/up strum pattern rather than a flat chord stab.</p>
+            <p><b>Your band</b> can be any combination of the 20 instruments — each one you select gets its own mixer channel and plays the same live progression together, voiced across its natural register, so a full arrangement builds up rather than one instrument at a time.</p>
+            <p><b>Saved songs</b> live in this browser only (not a server) — they'll be there next time you open this page on this device, but won't follow you to a different browser or computer.</p>
           </div>
         </details>
       </div>
@@ -589,6 +614,7 @@
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/Tonejs-Instruments.js"></script>
 <script src="https://surikov.github.io/webaudiofont/npm/dist/WebAudioFontPlayer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.0/lame.min.js"></script>
 
 <script>
 (function(){
@@ -640,6 +666,23 @@
     bossa:      {offsets:[0,2,7,0, 5,7,0,0],   qual:['maj7','min7','dom7','maj7','maj7','dom7','maj7','maj7'],             roman:['Imaj7','ii7','V7','Imaj7','IVmaj7','V7','Imaj7','Imaj7'], drum:'swing'},
     trapsoul:   {offsets:[9,5,0,7, 2,7,0,0],   qual:['min7','min7','maj7','dom7','min7','dom7','maj7','maj7'],             roman:['vi7','iv7','Imaj7','V7','ii7','V7','Imaj7','Imaj7'],drum:'funk'}
   };
+
+  var GENRE_LABELS = {
+    pop:'Pop', doowop:'Doo-Wop', jazz:'Jazz', blues:'Blues', neosoul:'Neo Soul', gospel:'Gospel',
+    rock:'Rock', country:'Country', funk:'Funk', metal:'Metal', latin:'Latin / Flamenco',
+    ambient:'Ambient', cinematic:'Cinematic', lofi:'LoFi', reggae:'Reggae', rnb:'R&B',
+    bossa:'Bossa Nova', trapsoul:'Trap Soul', bwmodern:'Bollywood — Modern', bwretro:'Bollywood — Retro',
+    sufi:'Sufi / Qawwali', ghazal:'Ghazal', rabindra:'Rabindra Sangeet / Bengali', baul:'Baul / Folk',
+    devotional:'Devotional / Bhajan', dronecls:'Classical Drone'
+  };
+
+  // derives major/minor purely from the quality of the tonic chord within each progression
+  function getProgressionMode(prog){
+    for(var i=0;i<prog.offsets.length;i++){
+      if(prog.offsets[i] === 0) return prog.qual[i].indexOf('min') === 0 ? 'minor' : 'major';
+    }
+    return 'major';
+  }
 
   var DEGREE_OPTIONS = [
     {label:'I',      offset:0,  quality:'maj'},
@@ -796,8 +839,9 @@
   /* ================= STATE ================= */
   var state = {
     key: 0,            // pitch class 0-11
-    instrument: 'piano',
+    instruments: ['piano'],
     genre: 'pop',
+    progMode: 'major',
     style: 'sustain',
     bpm: 92,
     drumsOn: false,
@@ -807,8 +851,8 @@
     barCount: 0
   };
 
-  var loadedInstruments = {};
-  var currentSampler = null;
+  var loadedInstruments = {};   // name -> Tone.Sampler (cache of everything ever loaded)
+  var activeSamplers = {};      // name -> Tone.Sampler (only currently-selected band members)
   var meterAnalyser = null;
 
   var waf = { ctx:null, player:null, kick:null, snare:null, hihatC:null, hihatO:null, ready:false, loading:false };
@@ -940,8 +984,9 @@
   buildWheel();
 
   /* ================= UI WIRING ================= */
-  var selInstrument = document.getElementById('selInstrument');
-  var selGenre = document.getElementById('selGenre');
+  var instrumentGrid = document.getElementById('instrumentGrid');
+  var progressionLibrary = document.getElementById('progressionLibrary');
+  var modeTabs = document.querySelectorAll('.mode-tab');
   var customSlots = document.getElementById('customSlots');
   var bpmRange = document.getElementById('bpmRange');
   var bpmVal = document.getElementById('bpmVal');
@@ -962,12 +1007,56 @@
     updateWheelLabels();
   });
 
-  selGenre.addEventListener('change', function(){
-    state.genre = this.value;
-    customSlots.classList.toggle('show', state.genre === 'custom');
-    var prog = getCurrentProgression();
-    hudBarTotal.textContent = prog.offsets.length;
+  /* ---- Progression library (Major / Minor / Custom) ---- */
+  function renderProgressionLibrary(){
+    if(state.progMode === 'custom'){
+      progressionLibrary.style.display = 'none';
+      customSlots.classList.add('show');
+      return;
+    }
+    customSlots.classList.remove('show');
+    progressionLibrary.style.display = 'flex';
+    progressionLibrary.innerHTML = '';
+    Object.keys(PROGRESSIONS).forEach(function(key){
+      var prog = PROGRESSIONS[key];
+      if(getProgressionMode(prog) !== state.progMode) return;
+      var chip = document.createElement('div');
+      chip.className = 'prog-chip' + (state.genre === key ? ' active' : '');
+      chip.setAttribute('data-genre', key);
+      chip.innerHTML = '<span class="prog-name">'+GENRE_LABELS[key]+'</span><span class="prog-roman">'+prog.roman.slice(0,4).join(' ')+'</span>';
+      chip.addEventListener('click', function(){
+        state.genre = key;
+        document.querySelectorAll('.prog-chip').forEach(function(c){c.classList.remove('active');});
+        chip.classList.add('active');
+        var p = getCurrentProgression();
+        hudBarTotal.textContent = p.offsets.length;
+      });
+      progressionLibrary.appendChild(chip);
+    });
+  }
+
+  modeTabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      modeTabs.forEach(function(t){t.classList.remove('active');});
+      tab.classList.add('active');
+      state.progMode = tab.getAttribute('data-mode');
+      if(state.progMode !== 'custom'){
+        // jump genre to the first entry in this mode if the current one doesn't belong to it
+        var stillValid = PROGRESSIONS[state.genre] && getProgressionMode(PROGRESSIONS[state.genre]) === state.progMode;
+        if(!stillValid){
+          var firstKey = Object.keys(PROGRESSIONS).filter(function(k){ return getProgressionMode(PROGRESSIONS[k]) === state.progMode; })[0];
+          if(firstKey) state.genre = firstKey;
+        }
+      } else {
+        state.genre = 'custom';
+      }
+      renderProgressionLibrary();
+      var p = getCurrentProgression();
+      hudBarTotal.textContent = p.offsets.length;
+    });
   });
+
+  renderProgressionLibrary();
 
   bpmRange.addEventListener('input', function(){
     state.bpm = parseInt(this.value,10);
@@ -1018,13 +1107,55 @@
     }
   });
 
-  selInstrument.addEventListener('change', function(){
-    state.instrument = this.value;
-    hudInstrument.textContent = INSTRUMENT_LABELS[state.instrument];
-    var sub = document.getElementById('mixerLeadSub');
-    if(sub) sub.textContent = INSTRUMENT_LABELS[state.instrument] + ' — real sample';
-    loadInstrument(state.instrument);
-  });
+  /* ---- Instrument band picker (multi-select) ---- */
+  var INSTRUMENT_GROUPS = [
+    {label:'Keys', items:['piano','harmonium','organ']},
+    {label:'Strings', items:['guitar-acoustic','guitar-nylon','guitar-electric','harp','violin','cello','contrabass']},
+    {label:'Winds & Brass', items:['flute','clarinet','saxophone','bassoon','trumpet','trombone','french-horn','tuba']},
+    {label:'Other', items:['xylophone','bass-electric']}
+  ];
+
+  function renderInstrumentGrid(){
+    instrumentGrid.innerHTML = '';
+    INSTRUMENT_GROUPS.forEach(function(group){
+      var gl = document.createElement('div');
+      gl.className = 'instrument-group-label';
+      gl.textContent = group.label;
+      instrumentGrid.appendChild(gl);
+      group.items.forEach(function(name){
+        var chip = document.createElement('div');
+        var on = state.instruments.indexOf(name) !== -1;
+        chip.className = 'instrument-chip' + (on ? ' on' : '');
+        chip.innerHTML = '<span class="chip-check"></span><span>'+INSTRUMENT_LABELS[name]+'</span>';
+        chip.addEventListener('click', function(){
+          toggleInstrument(name);
+        });
+        instrumentGrid.appendChild(chip);
+      });
+    });
+  }
+
+  function toggleInstrument(name){
+    var idx = state.instruments.indexOf(name);
+    if(idx === -1){
+      state.instruments.push(name);
+    } else {
+      if(state.instruments.length === 1){ return; } // keep at least one instrument in the band
+      state.instruments.splice(idx,1);
+      // stop and disconnect the instrument if it's currently sounding
+      if(activeSamplers[name]){
+        try{ activeSamplers[name].releaseAll && activeSamplers[name].releaseAll(); }catch(e){}
+        delete activeSamplers[name];
+      }
+    }
+    renderInstrumentGrid();
+    renderMixerInstrumentRows();
+    hudInstrument.textContent = state.instruments.map(function(n){return INSTRUMENT_LABELS[n];}).join(' + ');
+    if(state.playing) loadBandInstruments(); // hot-load any newly added instrument mid-play
+  }
+
+  renderInstrumentGrid();
+  hudInstrument.textContent = state.instruments.map(function(n){return INSTRUMENT_LABELS[n];}).join(' + ');
 
   /* ================= AUDIO: TONE.JS SAMPLER LOADING ================= */
   function withTimeout(promise, ms, label){
@@ -1034,41 +1165,58 @@
     });
   }
 
-  function loadInstrument(name, cb, onerr){
-    if(loadedInstruments[name]){
-      currentSampler = loadedInstruments[name];
-      if(cb) cb();
-      return;
-    }
-    loadMsg.textContent = 'loading real ' + INSTRUMENT_LABELS[name].toLowerCase() + ' samples…';
+  // loads one instrument (if not already cached) and connects it to its own mixer channel
+  function loadOneInstrument(name){
+    return new Promise(function(resolve, reject){
+      if(loadedInstruments[name]){
+        activeSamplers[name] = loadedInstruments[name];
+        resolve(loadedInstruments[name]);
+        return;
+      }
+      try{
+        var inst = SampleLibrary.load({
+          instruments: name,
+          baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
+        });
+        inst.connect(getChannelGain(name));
+        loadedInstruments[name] = inst;
+
+        withTimeout(Tone.loaded(), 15000, INSTRUMENT_LABELS[name] + ' samples').then(function(){
+          activeSamplers[name] = inst;
+          resolve(inst);
+        }).catch(function(err){
+          console.error('[Swarchakra] instrument load failed:', name, err);
+          delete loadedInstruments[name];
+          reject(err);
+        });
+      } catch(err){
+        console.error('[Swarchakra] SampleLibrary threw:', name, err);
+        reject(err);
+      }
+    });
+  }
+
+  // loads every instrument currently selected for the band; tolerant of individual failures
+  function loadBandInstruments(){
+    loadMsg.textContent = 'loading real instrument samples for your band…';
     playBtn.disabled = true;
-
-    try{
-      var inst = SampleLibrary.load({
-        instruments: name,
-        baseUrl: "https://cdn.jsdelivr.net/gh/nbrosowsky/tonejs-instruments/samples/"
-      });
-      inst.connect(getChannelGain('lead'));
-      loadedInstruments[name] = inst;
-
-      withTimeout(Tone.loaded(), 15000, INSTRUMENT_LABELS[name] + ' samples').then(function(){
-        currentSampler = loadedInstruments[name];
-        loadMsg.textContent = '';
-        playBtn.disabled = false;
-        if(cb) cb();
-      }).catch(function(err){
-        console.error('[Swarchakra] instrument load failed:', err);
-        loadMsg.textContent = '⚠ ' + INSTRUMENT_LABELS[name] + ' samples failed to load. Open DevTools Console for details.';
-        playBtn.disabled = false;
-        delete loadedInstruments[name];
-        if(onerr) onerr(err);
-      });
-    } catch(err){
-      console.error('[Swarchakra] SampleLibrary threw:', err);
-      loadMsg.textContent = '⚠ Sample library failed to initialize — see Console. (' + err.message + ')';
+    var names = state.instruments.slice();
+    var results = names.map(function(name){
+      return loadOneInstrument(name).catch(function(err){ return {failed:name, err:err}; });
+    });
+    return Promise.all(results).then(function(outcomes){
+      var failed = outcomes.filter(function(o){ return o && o.failed; }).map(function(o){ return o.failed; });
       playBtn.disabled = false;
-      if(onerr) onerr(err);
-    }
+      if(failed.length === names.length){
+        loadMsg.textContent = '⚠ None of the selected instruments loaded — check DevTools Console.';
+        throw new Error('all instruments failed to load');
+      } else if(failed.length){
+        loadMsg.textContent = '⚠ ' + failed.map(function(f){return INSTRUMENT_LABELS[f];}).join(', ') + ' failed to load — continuing without ' + (failed.length>1?'them':'it') + '.';
+      } else {
+        loadMsg.textContent = '';
+      }
+      renderMixerInstrumentRows();
+    });
   }
 
   var bassSampler = null, bassLoading = false;
@@ -1102,8 +1250,12 @@
   }
 
   var masterGain, analyser, masterReverb;
-  var channelGains = {};   // lead / bass -> Tone.Gain
-  var channelState = { lead:{vol:0.85,muted:false}, bass:{vol:0.70,muted:false}, drums:{vol:0.75,muted:false} };
+  var channelGains = {};   // per-instrument name, plus 'bass' -> Tone.Gain
+  var channelState = { bass:{vol:0.70,muted:false}, drums:{vol:0.75,muted:false} }; // instrument entries created on demand
+  function ensureChannelState(channel){
+    if(!channelState[channel]) channelState[channel] = {vol:0.8, muted:false};
+    return channelState[channel];
+  }
 
   function getMeterChain(){
     if(!masterGain){
@@ -1120,7 +1272,8 @@
   function getChannelGain(channel){
     getMeterChain();
     if(!channelGains[channel]){
-      var g = new Tone.Gain(channelState[channel].muted ? 0 : channelState[channel].vol);
+      var cs = ensureChannelState(channel);
+      var g = new Tone.Gain(cs.muted ? 0 : cs.vol);
       g.connect(masterGain);
       channelGains[channel] = g;
     }
@@ -1137,28 +1290,68 @@
     return drumGainNode;
   }
 
-  /* ---- Mixer UI wiring ---- */
-  document.querySelectorAll('.mixer-slider').forEach(function(slider){
+  function applyChannelVolume(ch){
+    var cs = ensureChannelState(ch);
+    var v = cs.muted ? 0 : cs.vol;
+    if(ch === 'drums'){ if(getDrumGainNode()) drumGainNode.gain.value = v; }
+    else if(channelGains[ch]) channelGains[ch].gain.value = v;
+  }
+
+  /* ---- Mixer: dynamic instrument rows + delegated slider/mute wiring ---- */
+  var mixerInstrumentRows = document.getElementById('mixerInstrumentRows');
+
+  function renderMixerInstrumentRows(){
+    mixerInstrumentRows.innerHTML = '';
+    state.instruments.forEach(function(name){
+      var cs = ensureChannelState(name);
+      var row = document.createElement('div');
+      row.className = 'mixer-row' + (cs.muted ? ' muted' : '');
+      row.setAttribute('data-channel', name);
+      row.innerHTML =
+        '<div class="mixer-label"><span class="mixer-dot"></span><div>' +
+          '<div class="mixer-name">'+INSTRUMENT_LABELS[name]+'</div>' +
+          '<div class="mixer-sub">Real sample</div>' +
+        '</div></div>' +
+        '<input type="range" class="mixer-slider" min="0" max="100" value="'+Math.round(cs.vol*100)+'" data-channel="'+name+'">' +
+        '<button class="mixer-mute'+(cs.muted?' on':'')+'" data-channel="'+name+'">'+(cs.muted?'Muted':'Mute')+'</button>';
+      mixerInstrumentRows.appendChild(row);
+    });
+  }
+  renderMixerInstrumentRows();
+
+  document.getElementById('mixerInstrumentRows').addEventListener('input', function(e){
+    if(!e.target.classList.contains('mixer-slider')) return;
+    var ch = e.target.getAttribute('data-channel');
+    ensureChannelState(ch).vol = parseInt(e.target.value,10)/100;
+    applyChannelVolume(ch);
+  });
+  document.getElementById('mixerInstrumentRows').addEventListener('click', function(e){
+    if(!e.target.classList.contains('mixer-mute')) return;
+    var ch = e.target.getAttribute('data-channel');
+    var cs = ensureChannelState(ch);
+    cs.muted = !cs.muted;
+    e.target.classList.toggle('on', cs.muted);
+    e.target.textContent = cs.muted ? 'Muted' : 'Mute';
+    e.target.closest('.mixer-row').classList.toggle('muted', cs.muted);
+    applyChannelVolume(ch);
+  });
+
+  document.querySelectorAll('.mixer-rack > .mixer-row').forEach(function(row){
+    var slider = row.querySelector('.mixer-slider');
+    var muteBtn = row.querySelector('.mixer-mute');
     slider.addEventListener('input', function(){
       var ch = this.getAttribute('data-channel');
-      var v = parseInt(this.value,10)/100;
-      channelState[ch].vol = v;
-      if(!channelState[ch].muted){
-        if(ch === 'drums'){ if(getDrumGainNode()) drumGainNode.gain.value = v; }
-        else if(channelGains[ch]) channelGains[ch].gain.value = v;
-      }
+      ensureChannelState(ch).vol = parseInt(this.value,10)/100;
+      applyChannelVolume(ch);
     });
-  });
-  document.querySelectorAll('.mixer-mute').forEach(function(btn){
-    btn.addEventListener('click', function(){
+    muteBtn.addEventListener('click', function(){
       var ch = this.getAttribute('data-channel');
-      channelState[ch].muted = !channelState[ch].muted;
-      this.classList.toggle('on', channelState[ch].muted);
-      this.textContent = channelState[ch].muted ? 'Muted' : 'Mute';
-      document.querySelector('.mixer-row[data-channel="'+ch+'"]').classList.toggle('muted', channelState[ch].muted);
-      var v = channelState[ch].muted ? 0 : channelState[ch].vol;
-      if(ch === 'drums'){ if(getDrumGainNode()) drumGainNode.gain.value = v; }
-      else if(channelGains[ch]) channelGains[ch].gain.value = v;
+      var cs = ensureChannelState(ch);
+      cs.muted = !cs.muted;
+      this.classList.toggle('on', cs.muted);
+      this.textContent = cs.muted ? 'Muted' : 'Mute';
+      row.classList.toggle('muted', cs.muted);
+      applyChannelVolume(ch);
     });
   });
 
@@ -1229,8 +1422,13 @@
   }
 
   /* ================= CHORD BUILD ================= */
-  function buildChord(rootOffset, quality){
-    var base = 48 + state.key + (OCTAVE_SHIFT[state.instrument] || 0); // MIDI base
+  function buildChordTones(rootOffset, quality){
+    // pure semitone offsets (0-11+), independent of any instrument's octave — used for the wheel
+    var intervals = CHORD_INTERVALS[quality] || CHORD_INTERVALS.maj;
+    return intervals.map(function(iv){ return rootOffset + iv; });
+  }
+  function buildChordForInstrument(rootOffset, quality, instrumentName){
+    var base = 48 + state.key + (OCTAVE_SHIFT[instrumentName] || 0); // MIDI base
     var intervals = CHORD_INTERVALS[quality] || CHORD_INTERVALS.maj;
     return intervals.map(function(iv){ return base + rootOffset + iv; });
   }
@@ -1238,7 +1436,7 @@
   /* ================= TRANSPORT / SEQUENCING ================= */
   var chordLoop = null, quarterLoop = null, drumLoop = null, bassLoop = null;
   var quarterStep = 0, drumStep = 0;
-  var currentChordMidi = [], currentChordOffset = 0;
+  var currentChordTones = [], currentChordOffset = 0, currentChordQuality = 'maj';
 
   function startTransport(){
     Tone.Transport.bpm.value = state.bpm;
@@ -1251,11 +1449,17 @@
       var off = prog.offsets[idx];
       var qual = prog.qual[idx];
       var roman = prog.roman[idx];
-      currentChordMidi = buildChord(off, qual);
+      currentChordTones = buildChordTones(off, qual);
       currentChordOffset = off;
+      currentChordQuality = qual;
 
-      if(state.style === 'sustain' && currentSampler){
-        currentSampler.triggerAttackRelease(currentChordMidi.map(midiToNote), '1m', time);
+      if(state.style === 'sustain'){
+        state.instruments.forEach(function(name){
+          var sampler = activeSamplers[name];
+          if(!sampler) return;
+          var midi = buildChordForInstrument(off, qual, name);
+          sampler.triggerAttackRelease(midi.map(midiToNote), '1m', time);
+        });
       }
 
       Tone.Draw.schedule(function(){
@@ -1263,7 +1467,7 @@
         hudRoman.textContent = roman + ' — bar ' + (state.barCount+1);
         hudBar.textContent = state.barCount+1;
         hudBarTotal.textContent = prog.offsets.length;
-        highlightChord(currentChordMidi.map(function(m){ return m - 48 - state.key - (OCTAVE_SHIFT[state.instrument]||0); }));
+        highlightChord(currentChordTones);
       }, time);
 
       state.chordIndex++;
@@ -1274,25 +1478,30 @@
     var STRUM_DIR  = ['D','', 'D','U','', 'U','D','U'];
 
     quarterLoop = new Tone.Loop(function(time){
-      if(!currentSampler || currentChordMidi.length===0) return;
-      var notes = currentChordMidi.map(midiToNote);
+      if(currentChordTones.length===0) return;
       var step = quarterStep % 8;
-      if(state.style === 'pulse'){
-        if(step % 2 === 0) currentSampler.triggerAttackRelease(notes, '4n', time, 0.8);
-      } else if(state.style === 'arp'){
-        if(step % 2 === 0){
-          var n = notes[(step/2) % notes.length];
-          currentSampler.triggerAttackRelease(n, '4n', time, 0.9);
+      state.instruments.forEach(function(name){
+        var sampler = activeSamplers[name];
+        if(!sampler) return;
+        var midi = buildChordForInstrument(currentChordOffset, currentChordQuality, name);
+        var notes = midi.map(midiToNote);
+        if(state.style === 'pulse'){
+          if(step % 2 === 0) sampler.triggerAttackRelease(notes, '4n', time, 0.8);
+        } else if(state.style === 'arp'){
+          if(step % 2 === 0){
+            var n = notes[(step/2) % notes.length];
+            sampler.triggerAttackRelease(n, '4n', time, 0.9);
+          }
+        } else if(state.style === 'strum'){
+          if(STRUM_HITS[step]){
+            var dir = STRUM_DIR[step];
+            var ordered = dir === 'U' ? notes.slice().reverse() : notes;
+            ordered.forEach(function(nn, i){
+              sampler.triggerAttackRelease(nn, '8n', time + i*0.006, dir==='U' ? 0.6 : 0.85);
+            });
+          }
         }
-      } else if(state.style === 'strum'){
-        if(STRUM_HITS[step]){
-          var dir = STRUM_DIR[step];
-          var ordered = dir === 'U' ? notes.slice().reverse() : notes;
-          ordered.forEach(function(nn, i){
-            currentSampler.triggerAttackRelease(nn, '8n', time + i*0.006, dir==='U' ? 0.6 : 0.85);
-          });
-        }
-      }
+      });
       quarterStep = (quarterStep+1) % 8;
     }, '8n');
 
@@ -1309,7 +1518,7 @@
     }, '16n');
 
     bassLoop = new Tone.Loop(function(time){
-      if(bassSampler && currentChordMidi.length){
+      if(bassSampler && currentChordTones.length){
         var bassMidi = 36 + state.key + currentChordOffset; // fixed bass octave, follows the current chord root
         bassSampler.triggerAttackRelease(midiToNote(bassMidi), '2n', time, 0.9);
       }
@@ -1346,12 +1555,142 @@
     meterRAF = requestAnimationFrame(animateMeter);
   }
 
+  /* ================= MY SONGS (save / load ideas, localStorage) ================= */
+  var SONGS_KEY = 'swarchakra_songs_v1';
+  var songNameInput = document.getElementById('songNameInput');
+  var saveSongBtn = document.getElementById('saveSongBtn');
+  var songsList = document.getElementById('songsList');
+
+  function getSavedSongs(){
+    try{
+      var raw = localStorage.getItem(SONGS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e){
+      console.error('[Swarchakra] could not read saved songs:', e);
+      return [];
+    }
+  }
+
+  function setSavedSongs(list){
+    try{
+      localStorage.setItem(SONGS_KEY, JSON.stringify(list));
+    } catch(e){
+      console.error('[Swarchakra] could not save songs (storage full or blocked):', e);
+      alert('Could not save — your browser storage may be full or blocked.');
+    }
+  }
+
+  function renderSongsList(){
+    var songs = getSavedSongs();
+    songsList.innerHTML = '';
+    if(songs.length === 0){
+      var empty = document.createElement('div');
+      empty.className = 'songs-empty';
+      empty.textContent = 'Nothing saved yet — build something above, then save it here.';
+      songsList.appendChild(empty);
+      return;
+    }
+    songs.slice().reverse().forEach(function(song){
+      var card = document.createElement('div');
+      card.className = 'song-card';
+      var bandNames = song.instruments.map(function(n){ return INSTRUMENT_LABELS[n] || n; }).join(', ');
+      card.innerHTML =
+        '<div><div class="song-card-name">'+song.name+'</div>' +
+        '<div class="song-card-meta">'+FLAT_NAMES[song.key]+' · '+(GENRE_LABELS[song.genre]||song.genre)+' · '+song.bpm+' BPM · '+bandNames+'</div></div>' +
+        '<div class="song-card-actions"><button data-action="load">Load</button><button data-action="delete" class="danger">Delete</button></div>';
+      card.querySelector('[data-action="load"]').addEventListener('click', function(){ loadSong(song.id); });
+      card.querySelector('[data-action="delete"]').addEventListener('click', function(){ deleteSong(song.id); });
+      songsList.appendChild(card);
+    });
+  }
+
+  function saveCurrentSong(){
+    var name = songNameInput.value.trim();
+    if(!name){ songNameInput.focus(); return; }
+    var songs = getSavedSongs();
+    var song = {
+      id: 'song_' + Date.now(),
+      name: name,
+      key: state.key,
+      genre: state.genre,
+      progMode: state.progMode,
+      instruments: state.instruments.slice(),
+      style: state.style,
+      bpm: state.bpm,
+      drumsOn: state.drumsOn,
+      ambienceOn: state.ambienceOn,
+      ambienceMood: document.getElementById('selAmbience').value,
+      customSlots: Array.prototype.map.call(document.querySelectorAll('.custSel'), function(s){ return s.value; }),
+      savedAt: Date.now()
+    };
+    songs.push(song);
+    setSavedSongs(songs);
+    songNameInput.value = '';
+    renderSongsList();
+  }
+
+  function loadSong(id){
+    var songs = getSavedSongs();
+    var song = songs.filter(function(s){ return s.id === id; })[0];
+    if(!song) return;
+
+    state.key = song.key;
+    selKey.value = song.key;
+    updateWheelLabels();
+
+    state.progMode = song.progMode || 'major';
+    modeTabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-mode') === state.progMode); });
+    state.genre = song.genre;
+    renderProgressionLibrary();
+
+    if(song.customSlots){
+      document.querySelectorAll('.custSel').forEach(function(sel, i){ if(song.customSlots[i] !== undefined) sel.value = song.customSlots[i]; });
+    }
+
+    state.instruments = song.instruments.slice();
+    renderInstrumentGrid();
+    renderMixerInstrumentRows();
+    hudInstrument.textContent = state.instruments.map(function(n){return INSTRUMENT_LABELS[n];}).join(' + ');
+
+    state.style = song.style;
+    stylePills.forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-style') === song.style); });
+
+    state.bpm = song.bpm;
+    bpmRange.value = song.bpm;
+    bpmVal.textContent = song.bpm;
+    if(window.Tone) Tone.Transport.bpm.value = song.bpm;
+
+    state.drumsOn = song.drumsOn;
+    drumSwitch.classList.toggle('on', song.drumsOn);
+
+    state.ambienceOn = song.ambienceOn;
+    ambSwitch.classList.toggle('on', song.ambienceOn);
+    ambControls.style.display = song.ambienceOn ? 'block' : 'none';
+    if(song.ambienceMood) document.getElementById('selAmbience').value = song.ambienceMood;
+
+    var prog = getCurrentProgression();
+    hudBarTotal.textContent = prog.offsets.length;
+    loadMsg.textContent = '"' + song.name + '" loaded — press Play.';
+  }
+
+  function deleteSong(id){
+    var songs = getSavedSongs().filter(function(s){ return s.id !== id; });
+    setSavedSongs(songs);
+    renderSongsList();
+  }
+
+  saveSongBtn.addEventListener('click', saveCurrentSong);
+  songNameInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') saveCurrentSong(); });
+  renderSongsList();
+
   /* ================= RECORD YOUR JAM (mic + full band mix) ================= */
   var recordBtn = document.getElementById('recordBtn');
   var recordStatus = document.getElementById('recordStatus');
   var recordResult = document.getElementById('recordResult');
   var recordPlayback = document.getElementById('recordPlayback');
   var recordDownload = document.getElementById('recordDownload');
+  var recordDownloadMp3 = document.getElementById('recordDownloadMp3');
+  var mp3ConvertStatus = document.getElementById('mp3ConvertStatus');
 
   var recordDest = null, micStream = null, micSource = null, mediaRecorder = null;
   var recordedChunks = [], recordStartTime = 0, recordTimerInterval = null;
@@ -1363,6 +1702,55 @@
       masterReverb.connect(recordDest); // full band mix feeds the recording bus too
     }
     return recordDest;
+  }
+
+  function convertRecordingToMp3(webmBlob){
+    if(typeof lamejs === 'undefined'){
+      console.error('[Swarchakra] lamejs failed to load');
+      mp3ConvertStatus.textContent = '⚠ MP3 encoder failed to load — .webm download still works.';
+      return;
+    }
+    webmBlob.arrayBuffer().then(function(arrayBuffer){
+      return Tone.getContext().rawContext.decodeAudioData(arrayBuffer.slice(0));
+    }).then(function(audioBuffer){
+      // downmix to mono for a clean, small MP3
+      var chData = [];
+      for(var c=0; c<audioBuffer.numberOfChannels; c++) chData.push(audioBuffer.getChannelData(c));
+      var length = audioBuffer.length;
+      var mono = new Float32Array(length);
+      for(var i=0;i<length;i++){
+        var sum = 0;
+        for(var c2=0;c2<chData.length;c2++) sum += chData[c2][i];
+        mono[i] = sum / chData.length;
+      }
+      // float [-1,1] -> 16-bit PCM
+      var pcm = new Int16Array(length);
+      for(var j=0;j<length;j++){
+        var s = Math.max(-1, Math.min(1, mono[j]));
+        pcm[j] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      var sampleRate = audioBuffer.sampleRate;
+      var encoder = new lamejs.Mp3Encoder(1, sampleRate, 192);
+      var blockSize = 1152;
+      var mp3Chunks = [];
+      for(var k=0; k<pcm.length; k += blockSize){
+        var chunk = pcm.subarray(k, k + blockSize);
+        var enc = encoder.encodeBuffer(chunk);
+        if(enc.length > 0) mp3Chunks.push(enc);
+      }
+      var end = encoder.flush();
+      if(end.length > 0) mp3Chunks.push(end);
+
+      var mp3Blob = new Blob(mp3Chunks, {type:'audio/mp3'});
+      var mp3Url = URL.createObjectURL(mp3Blob);
+      recordDownloadMp3.href = mp3Url;
+      recordDownloadMp3.download = 'swarchakra-jam-' + Date.now() + '.mp3';
+      recordDownloadMp3.style.display = 'inline-block';
+      mp3ConvertStatus.style.display = 'none';
+    }).catch(function(err){
+      console.error('[Swarchakra] mp3 conversion failed:', err);
+      mp3ConvertStatus.textContent = '⚠ MP3 conversion failed — .webm download still works.';
+    });
   }
 
   function updateRecordTimer(){
@@ -1404,6 +1792,10 @@
       recordResult.style.display = 'block';
       recordDownload.href = url;
       recordDownload.download = 'swarchakra-jam-' + Date.now() + '.webm';
+      recordDownloadMp3.style.display = 'none';
+      mp3ConvertStatus.style.display = 'inline';
+      mp3ConvertStatus.textContent = 'converting to mp3…';
+      convertRecordingToMp3(blob);
       if(micStream) micStream.getTracks().forEach(function(t){ t.stop(); });
       if(micSource){ try{ micSource.disconnect(); }catch(e){} }
     };
@@ -1439,20 +1831,19 @@
       playBtn.disabled = true;
       loadMsg.textContent = 'preparing audio…';
       Tone.start().then(function(){
-        loadInstrument(state.instrument, function(){
-        loadBassInstrument(function(){
-          if(state.drumsOn) ensureDrumsLoaded();
-          playBtn.disabled = false;
-          loadMsg.textContent = '';
-          state.playing = true;
-          playBtn.textContent = '■ Stop';
-          playBtn.classList.add('playing');
-          recDot.classList.add('live');
-          startTransport();
-          startAmbience();
-        });
-        }, function(err){
-          // lead instrument failed — bail out cleanly instead of hanging
+        loadBandInstruments().then(function(){
+          loadBassInstrument(function(){
+            if(state.drumsOn) ensureDrumsLoaded();
+            playBtn.disabled = false;
+            state.playing = true;
+            playBtn.textContent = '■ Stop';
+            playBtn.classList.add('playing');
+            recDot.classList.add('live');
+            startTransport();
+            startAmbience();
+          });
+        }).catch(function(err){
+          console.error('[Swarchakra] band load failed:', err);
           playBtn.disabled = false;
         });
       }).catch(function(err){
@@ -1473,7 +1864,6 @@
     }
   });
 
-  hudInstrument.textContent = INSTRUMENT_LABELS[state.instrument];
   var initProg = getCurrentProgression();
   hudBarTotal.textContent = initProg.offsets.length;
 
